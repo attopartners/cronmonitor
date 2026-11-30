@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -62,6 +62,9 @@ describe("chart", () => {
     writeFileSync(join(dir, "token"), "tok");
     const script = readFileSync(new URL("../chart/files/reporter.mjs", import.meta.url));
     writeFileSync(join(dir, "reporter.mjs"), script);
+    // The container runs as uid 1000; on Linux the runner owns this dir, mode 700.
+    chmodSync(dir, 0o755);
+    for (const f of ["token", "reporter.mjs"]) chmodSync(join(dir, f), 0o644);
     const shellProbe = probe.map((a) => `'${a.replaceAll("'", "'\\''")}'`).join(" ");
     try {
       // Async: the stub server runs in this process and must keep answering.
