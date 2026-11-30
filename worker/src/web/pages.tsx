@@ -17,9 +17,9 @@ const CSS = `
   --accent:#1f6fc4; --bad:#b35400; --warn:#8a5a00; --ok:#1f6fc4;
   --run-ok:#5b9ad8; --run-bad:#e8862a; --run-live:#b5d9ff; --run-none:#dcdfe5; } }
 * { box-sizing: border-box; }
-body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: var(--fg); background: var(--bg); }
+body { font: 14px/1.45 Geist, system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: var(--fg); background: var(--bg); }
 a { color: var(--fg); text-decoration: none; } a:hover { color: var(--accent); }
-code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; }
+code, .mono { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; }
 .muted { color: var(--muted); }
 header.top { display:flex; flex-wrap:wrap; align-items:center; gap:24px; padding:16px 40px; border-bottom:1px solid var(--line); }
 header.top .brand { font-weight:700; font-size:16px; letter-spacing:-.02em; } header.top .brand span { color: var(--accent); }
@@ -69,6 +69,9 @@ export const Layout: FC<{ title: string; now: string; active?: "overview" | "hea
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{title} · cronmonitor</title>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
       <style>{CSS}</style>
     </head>
     <body>
