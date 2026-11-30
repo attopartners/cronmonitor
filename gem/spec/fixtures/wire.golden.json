@@ -1,0 +1,348 @@
+{
+  "cron_new/sidekiq_cron_sync": {
+    "cluster": "attopartners",
+    "namespace": "example-app",
+    "source": "sidekiq_cron",
+    "revision": "rev-1a2b3c",
+    "hostname": "app-sidekiq-7d9f6c8b5-x2x9q",
+    "boot": true,
+    "jobs": [
+      {
+        "key": "every_five",
+        "class": "PollJob",
+        "paused": true,
+        "grace_seconds": null,
+        "max_runtime_seconds": null,
+        "schedule_kind": "cron",
+        "schedule": "0,5,10,15,20,25,30,35,40,45,50,55 * * * *",
+        "time_zone": "UTC",
+        "schedule_label": "*/5 * * * *",
+        "interval_seconds": 300,
+        "next_due_at": "2026-11-30T08:05:00Z"
+      },
+      {
+        "key": "send_digest",
+        "class": "DigestJob",
+        "paused": false,
+        "grace_seconds": 1800,
+        "max_runtime_seconds": 7200,
+        "schedule_kind": "cron",
+        "schedule": "0 7 * * *",
+        "time_zone": "UTC",
+        "schedule_label": "0 7 * * *",
+        "interval_seconds": 86400,
+        "next_due_at": "2026-12-01T07:00:00Z"
+      }
+    ]
+  },
+  "cron_new/sidekiq_failure_final_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "failure",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z",
+    "final": true,
+    "error": "IOError: worker boom"
+  },
+  "cron_new/sidekiq_failure_nonfinal_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "failure",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z",
+    "final": false,
+    "error": "IOError: worker boom"
+  },
+  "cron_new/success_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "success",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z"
+  },
+  "cron_old/sidekiq_cron_sync": {
+    "cluster": "attopartners",
+    "namespace": "example-app",
+    "source": "sidekiq_cron",
+    "revision": "rev-1a2b3c",
+    "hostname": "app-sidekiq-7d9f6c8b5-x2x9q",
+    "boot": true,
+    "jobs": [
+      {
+        "key": "every_five",
+        "class": "PollJob",
+        "paused": true,
+        "grace_seconds": null,
+        "max_runtime_seconds": null,
+        "schedule_kind": "cron",
+        "schedule": "0,5,10,15,20,25,30,35,40,45,50,55 * * * *",
+        "time_zone": "UTC",
+        "schedule_label": "*/5 * * * *",
+        "interval_seconds": 300,
+        "next_due_at": "2026-11-30T08:05:00Z"
+      },
+      {
+        "key": "send_digest",
+        "class": "DigestJob",
+        "paused": false,
+        "grace_seconds": 1800,
+        "max_runtime_seconds": 7200,
+        "schedule_kind": "cron",
+        "schedule": "0 7 * * *",
+        "time_zone": "UTC",
+        "schedule_label": "0 7 * * *",
+        "interval_seconds": 86400,
+        "next_due_at": "2026-12-01T07:00:00Z"
+      }
+    ]
+  },
+  "cron_old/sidekiq_failure_final_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "failure",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z",
+    "final": true,
+    "error": "IOError: worker boom"
+  },
+  "cron_old/sidekiq_failure_nonfinal_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "failure",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z",
+    "final": false,
+    "error": "IOError: worker boom"
+  },
+  "cron_old/success_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "success",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z"
+  },
+  "scheduler_new/sidekiq_failure_final_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "failure",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z",
+    "final": true,
+    "error": "IOError: worker boom"
+  },
+  "scheduler_new/sidekiq_failure_nonfinal_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "failure",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z",
+    "final": false,
+    "error": "IOError: worker boom"
+  },
+  "scheduler_new/sidekiq_scheduler_interval_sync": {
+    "cluster": "attopartners",
+    "namespace": "example-app",
+    "source": "sidekiq_scheduler",
+    "revision": "rev-1a2b3c",
+    "hostname": "app-sidekiq-7d9f6c8b5-x2x9q",
+    "boot": false,
+    "jobs": [
+      {
+        "key": "nightly",
+        "class": "NightlyJob",
+        "paused": false,
+        "grace_seconds": null,
+        "max_runtime_seconds": null,
+        "schedule_kind": "cron",
+        "schedule": "0 3 * * *",
+        "time_zone": "UTC",
+        "schedule_label": "0 3 * * *",
+        "interval_seconds": 86400,
+        "next_due_at": "2026-12-01T03:00:00Z"
+      },
+      {
+        "key": "poll",
+        "class": "PollJob",
+        "paused": false,
+        "grace_seconds": null,
+        "max_runtime_seconds": null,
+        "schedule_kind": "interval",
+        "schedule": "900",
+        "time_zone": "UTC",
+        "schedule_label": "every 15m",
+        "interval_seconds": 900,
+        "next_due_at": null
+      }
+    ]
+  },
+  "scheduler_new/success_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "success",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z"
+  },
+  "scheduler_old/sidekiq_failure_final_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "failure",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z",
+    "final": true,
+    "error": "IOError: worker boom"
+  },
+  "scheduler_old/sidekiq_failure_nonfinal_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "failure",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z",
+    "final": false,
+    "error": "IOError: worker boom"
+  },
+  "scheduler_old/sidekiq_scheduler_interval_sync": {
+    "cluster": "attopartners",
+    "namespace": "example-app",
+    "source": "sidekiq_scheduler",
+    "revision": "rev-1a2b3c",
+    "hostname": "app-sidekiq-7d9f6c8b5-x2x9q",
+    "boot": false,
+    "jobs": [
+      {
+        "key": "nightly",
+        "class": "NightlyJob",
+        "paused": false,
+        "grace_seconds": null,
+        "max_runtime_seconds": null,
+        "schedule_kind": "cron",
+        "schedule": "0 3 * * *",
+        "time_zone": "UTC",
+        "schedule_label": "0 3 * * *",
+        "interval_seconds": 86400,
+        "next_due_at": "2026-12-01T03:00:00Z"
+      },
+      {
+        "key": "poll",
+        "class": "PollJob",
+        "paused": false,
+        "grace_seconds": null,
+        "max_runtime_seconds": null,
+        "schedule_kind": "interval",
+        "schedule": "900",
+        "time_zone": "UTC",
+        "schedule_label": "every 15m",
+        "interval_seconds": 900,
+        "next_due_at": null
+      }
+    ]
+  },
+  "scheduler_old/success_ping": {
+    "check": "attopartners/example-app/sidekiq_cron/send_digest",
+    "event": "success",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T07:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z"
+  },
+  "sq_new/solid_queue_start_ping": {
+    "check": "attopartners/example-app/solid_queue/nightly_report",
+    "event": "start",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T03:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z",
+    "next_due_at": "2026-12-02T03:00:00Z"
+  },
+  "sq_new/solid_queue_sync": {
+    "cluster": "attopartners",
+    "namespace": "example-app",
+    "source": "solid_queue",
+    "revision": "rev-1a2b3c",
+    "hostname": "app-sidekiq-7d9f6c8b5-x2x9q",
+    "boot": true,
+    "jobs": [
+      {
+        "key": "cleanup",
+        "class": "command",
+        "paused": false,
+        "grace_seconds": null,
+        "max_runtime_seconds": null,
+        "schedule_kind": "cron",
+        "schedule": "0,15,30,45 * * * *",
+        "time_zone": "Etc/UTC",
+        "schedule_label": "*/15 * * * *",
+        "interval_seconds": 900,
+        "next_due_at": "2026-11-30T08:15:00Z"
+      },
+      {
+        "key": "nightly_report",
+        "class": "SqTaggedJob",
+        "paused": false,
+        "grace_seconds": null,
+        "max_runtime_seconds": null,
+        "schedule_kind": "cron",
+        "schedule": "0 3 * * *",
+        "time_zone": "Etc/UTC",
+        "schedule_label": "0 3 * * *",
+        "interval_seconds": 86400,
+        "next_due_at": "2026-12-01T03:00:00Z"
+      }
+    ]
+  },
+  "sq_old/solid_queue_start_ping": {
+    "check": "attopartners/example-app/solid_queue/nightly_report",
+    "event": "start",
+    "attempt_id": "00000000-0000-4000-8000-000000000001",
+    "jid": "jid-1",
+    "occurrence": "2026-12-01T03:00:00Z",
+    "at": "2026-12-01T07:00:01.000Z",
+    "next_due_at": "2026-12-02T03:00:00Z"
+  },
+  "sq_old/solid_queue_sync": {
+    "cluster": "attopartners",
+    "namespace": "example-app",
+    "source": "solid_queue",
+    "revision": "rev-1a2b3c",
+    "hostname": "app-sidekiq-7d9f6c8b5-x2x9q",
+    "boot": true,
+    "jobs": [
+      {
+        "key": "cleanup",
+        "class": "command",
+        "paused": false,
+        "grace_seconds": null,
+        "max_runtime_seconds": null,
+        "schedule_kind": "cron",
+        "schedule": "0,15,30,45 * * * *",
+        "time_zone": "UTC",
+        "schedule_label": "*/15 * * * *",
+        "interval_seconds": 900,
+        "next_due_at": "2026-11-30T08:15:00Z"
+      },
+      {
+        "key": "nightly_report",
+        "class": "SqTaggedJob",
+        "paused": false,
+        "grace_seconds": null,
+        "max_runtime_seconds": null,
+        "schedule_kind": "cron",
+        "schedule": "0 3 * * *",
+        "time_zone": "UTC",
+        "schedule_label": "0 3 * * *",
+        "interval_seconds": 86400,
+        "next_due_at": "2026-12-01T03:00:00Z"
+      }
+    ]
+  }
+}

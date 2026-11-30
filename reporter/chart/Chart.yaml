@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cronmonitor-reporter
+description: Reports a cluster's CronJobs and Jobs to cronmonitor (cron.atto.dev). Vendored into eks-cluster at Phase 5.4.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

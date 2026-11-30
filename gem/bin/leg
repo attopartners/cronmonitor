@@ -1,0 +1,34 @@
+#!/bin/sh
+# Run one Appraisal leg's specs under that leg's Ruby.
+#
+#   bin/leg <leg> [rspec args...]
+#
+# Ruby 2.7 legs run in the ruby:2.7.8-slim docker image (not installed
+# locally); the others use mise. Sidekiq legs need REDIS_URL (from the host's
+# point of view; docker legs reach it through host.docker.internal).
+set -eu
+leg="$1"; shift
+cd "$(dirname "$0")/.."
+redis="${REDIS_URL:-redis://127.0.0.1:6379/15}"
+
+case "$leg" in
+  cron_old|scheduler_old) ruby=docker ;;
+  cron_new|scheduler_new|sq_old) ruby=3.4.11 ;;
+  sq_new) ruby=4.0.10 ;;
+  *) echo "unknown leg: $leg" >&2; exit 2 ;;
+esac
+
+if [ "$ruby" = docker ]; then
+  docker_redis=$(echo "$redis" | sed 's#127.0.0.1#host.docker.internal#; s#localhost#host.docker.internal#')
+  # The source is mounted read-only; spec/fixtures is writable so
+  # UPDATE_GOLDEN=1 can record this leg's wire entries.
+  exec docker run --rm --init --platform linux/amd64 \
+    -e REDIS_URL="$docker_redis" -e BUNDLE_GEMFILE="gemfiles/$leg.gemfile" \
+    -e UPDATE_GOLDEN="${UPDATE_GOLDEN:-}" -e WIRE_GOLDEN_PATH=/fixtures/wire.golden.json \
+    -v "$PWD":/src:ro -v "$PWD/spec/fixtures":/fixtures -v cronmonitor-gem-bundle-27:/usr/local/bundle \
+    ruby:2.7.8-slim sh -c "cp -r /src /g && cd /g && rm -f gemfiles/*.lock Gemfile.lock && bundle install --quiet >/dev/null && timeout 900 bundle exec rspec $*"
+fi
+
+export BUNDLE_GEMFILE="gemfiles/$leg.gemfile" REDIS_URL="$redis"
+mise exec "ruby@$ruby" -- bundle install --quiet >/dev/null
+exec mise exec "ruby@$ruby" -- bundle exec rspec "$@"

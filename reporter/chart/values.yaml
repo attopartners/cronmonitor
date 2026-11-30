@@ -1,0 +1,23 @@
+# Cluster name as cronmonitor knows it: e.g. attopartners.
+cluster: ""
+cronmonitorUrl: https://cron.atto.dev
+# Which CronJobs are staging and so skipped. On attopartners the atto-app chart
+# always sets this toleration from .Values.environment (templates/cronjobs.yaml).
+stagingRule:
+  skipTolerations:
+    - key: attopartners.net/environment
+      value: staging
+# Existing Secret holding CRONMONITOR_SECRET (created by hand or ExternalSecrets).
+secretName: cronmonitor-reporter
+secretKey: CRONMONITOR_SECRET
+intervalSeconds: 60
+image: node:22-alpine
+runAsUser: 1000
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 64Mi }
+# Optional DopplerSecret (eks-cluster convention). Empty config: not rendered.
+doppler:
+  project: eks-cluster
+  config: ""
+  tokenSecret: eks-cluster-secret

@@ -1,0 +1,19 @@
+{ "items": [
+  { "metadata": { "namespace": "rds-backup", "name": "rds-backup-nightly", "annotations": {} },
+    "spec": { "schedule": "0 3 * * *", "successfulJobsHistoryLimit": 3, "failedJobsHistoryLimit": 3,
+              "jobTemplate": { "spec": { "activeDeadlineSeconds": 7200, "template": { "spec": { "tolerations": [] } } } } },
+    "status": { "lastScheduleTime": "2026-12-01T03:00:00Z", "lastSuccessfulTime": "2026-12-01T03:20:00Z" } },
+  { "metadata": { "namespace": "rds-backup", "name": "rds-backup-manual" },
+    "spec": { "schedule": "0 5 31 2 *", "jobTemplate": { "spec": { "template": { "spec": {} } } } } },
+  { "metadata": { "namespace": "shop-stg", "name": "import" },
+    "spec": { "schedule": "*/10 * * * *",
+              "jobTemplate": { "spec": { "template": { "spec": { "tolerations": [
+                { "key": "attopartners.net/environment", "operator": "Equal", "value": "staging", "effect": "NoSchedule" } ] } } } } } },
+  { "metadata": { "namespace": "shop", "name": "import", "annotations": {} },
+    "spec": { "schedule": "*/10 * * * *", "timeZone": "Europe/London", "successfulJobsHistoryLimit": 0,
+              "jobTemplate": { "spec": { "template": { "spec": { "tolerations": [
+                { "key": "attopartners.net/environment", "operator": "Equal", "value": "production", "effect": "NoSchedule" } ] } } } } } },
+  { "metadata": { "namespace": "billing", "name": "paused" }, "spec": { "schedule": "0 1 * * *", "suspend": true, "jobTemplate": { "spec": { "template": { "spec": {} } } } } },
+  { "metadata": { "namespace": "billing", "name": "ignored", "annotations": { "cronmonitor.atto.dev/ignore": "true" } },
+    "spec": { "schedule": "0 2 * * *", "jobTemplate": { "spec": { "template": { "spec": {} } } } } }
+] }

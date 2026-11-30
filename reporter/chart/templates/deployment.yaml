@@ -1,0 +1,59 @@
+{{- if not .Values.cluster }}{{ fail "values.cluster is required (e.g. attopartners)" }}{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "reporter.name" . }}
+  labels: {{- include "reporter.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: {{- include "reporter.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "reporter.labels" . | nindent 8 }}
+      annotations:
+        checksum/script: {{ .Files.Get "files/reporter.mjs" | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "reporter.name" . }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ .Values.runAsUser }}
+        runAsGroup: {{ .Values.runAsUser }}
+        fsGroup: {{ .Values.runAsUser }}
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: reporter
+          image: {{ .Values.image }}
+          command: ["node", "/app/reporter.mjs"]
+          env:
+            - { name: CRONMONITOR_URL, value: {{ .Values.cronmonitorUrl | quote }} }
+            - { name: CRONMONITOR_CLUSTER, value: {{ .Values.cluster | quote }} }
+            - { name: STAGING_RULE, value: {{ .Values.stagingRule | toJson | quote }} }
+            - { name: INTERVAL_SECONDS, value: {{ .Values.intervalSeconds | quote }} }
+            - { name: LIVENESS_FILE, value: /var/run/cronmonitor/last-success }
+            - { name: NODE_EXTRA_CA_CERTS, value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt }
+            - name: CRONMONITOR_SECRET
+              valueFrom: { secretKeyRef: { name: {{ .Values.secretName }}, key: {{ .Values.secretKey }} } }
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          # Healthy while a report was accepted in the last 5 minutes (Gate 2 #4).
+          livenessProbe:
+            exec:
+              command: ["node", "-e", "process.exit(Date.now() - require('fs').statSync('/var/run/cronmonitor/last-success').mtimeMs < 300000 ? 0 : 1)"]
+            initialDelaySeconds: 300
+            periodSeconds: 60
+            timeoutSeconds: 10
+            failureThreshold: 2
+          volumeMounts:
+            - { name: script, mountPath: /app, readOnly: true }
+            - { name: state, mountPath: /var/run/cronmonitor }
+      volumes:
+        - name: script
+          configMap: { name: {{ include "reporter.name" . }} }
+        # Writable under the read-only root, for the liveness marker.
+        - name: state
+          emptyDir: { sizeLimit: 1Mi }

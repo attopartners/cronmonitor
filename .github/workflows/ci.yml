@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    name: worker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+
+  gem:
+    name: gem (${{ matrix.leg }}, Ruby ${{ matrix.ruby }})
+    # setup-ruby has no Ruby 2.7 for ubuntu-24.04.
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      # The oldest and newest version in use of each scheduler (plan §4);
+      # gem/Appraisals generates the gemfiles.
+      matrix:
+        include:
+          - { leg: cron_old, ruby: "2.7", os: ubuntu-22.04 }
+          - { leg: cron_new, ruby: "3.4" }
+          - { leg: scheduler_old, ruby: "2.7", os: ubuntu-22.04 }
+          - { leg: scheduler_new, ruby: "3.4" }
+          - { leg: sq_old, ruby: "3.4" }
+          - { leg: sq_new, ruby: "4.0" }
+    services:
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/gem/gemfiles/${{ matrix.leg }}.gemfile
+      REDIS_URL: redis://localhost:6379/15
+    defaults:
+      run:
+        working-directory: gem
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+          working-directory: gem
+      # Solid Queue legs use SQLite, through the sqlite3 gem's bundled library.
+      - run: bundle exec rspec
+        timeout-minutes: 15
+
+  # The gem with no scheduler gems at all: the only place
+  # "railtie: no scheduler loaded → no hooks" sees nothing loaded.
+  gem-plain:
+    name: gem (no scheduler, Ruby 3.4)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gem
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: gem
+      - run: bundle exec rspec
+
+  reporter:
+    name: reporter
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reporter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The chart tests render with helm; the liveness test runs a container
+      # with docker (preinstalled on ubuntu-latest) and skips itself without it.
+      - uses: azure/setup-helm@v4
+      - run: node --test

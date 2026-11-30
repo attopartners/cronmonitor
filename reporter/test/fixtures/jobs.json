@@ -1,0 +1,17 @@
+{ "items": [
+  { "metadata": { "namespace": "rds-backup", "name": "rds-backup-nightly-29934900", "uid": "uid-annotated",
+                  "annotations": { "batch.kubernetes.io/cronjob-scheduled-timestamp": "2026-12-01T03:00:00Z" },
+                  "ownerReferences": [ { "kind": "CronJob", "name": "rds-backup-nightly" } ] },
+    "status": { "startTime": "2026-12-01T03:00:04Z", "completionTime": "2026-12-01T03:20:00Z",
+                "conditions": [ { "type": "Complete", "status": "True", "lastTransitionTime": "2026-12-01T03:20:00Z" } ] } },
+  { "metadata": { "namespace": "rds-backup", "name": "rds-backup-nightly-29933460", "uid": "uid-suffix",
+                  "ownerReferences": [ { "kind": "CronJob", "name": "rds-backup-nightly" } ] },
+    "status": { "startTime": "2026-11-30T03:00:05Z",
+                "conditions": [ { "type": "Failed", "status": "True", "reason": "BackoffLimitExceeded", "lastTransitionTime": "2026-11-30T03:40:00Z" } ] } },
+  { "metadata": { "namespace": "shop", "name": "import-29935030", "uid": "uid-running",
+                  "ownerReferences": [ { "kind": "CronJob", "name": "import" } ] },
+    "status": { "startTime": "2026-12-01T05:10:02Z" } },
+  { "metadata": { "namespace": "shop-stg", "name": "import-29935030", "uid": "uid-staging",
+                  "ownerReferences": [ { "kind": "CronJob", "name": "import" } ] }, "status": {} },
+  { "metadata": { "namespace": "rds-backup", "name": "one-off", "uid": "uid-adhoc" }, "status": {} }
+] }
