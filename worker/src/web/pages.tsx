@@ -1,4 +1,5 @@
 /** @jsxImportSource hono/jsx */
+import { raw } from "hono/html";
 import type { Child, FC } from "hono/jsx";
 import type { Thresholds } from "../domain/thresholds";
 import type { Attempt, Check, Incident, Reporter } from "../domain/types";
@@ -72,7 +73,8 @@ export const Layout: FC<{ title: string; now: string; active?: "overview" | "hea
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
-      <style>{CSS}</style>
+      {/* A constant, and JSX would escape its quotes and ">" into invalid CSS. */}
+      <style>{raw(CSS)}</style>
     </head>
     <body>
       <header class="top">

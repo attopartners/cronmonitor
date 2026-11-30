@@ -175,6 +175,14 @@ describe("dashboard", () => {
     }
   });
 
+  it("web: the stylesheet is sent unescaped", async () => {
+    const html = await (await call("/", { token: await jwt() })).text();
+    const css = html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+    expect(css).toContain('"Geist Mono"');
+    expect(css).toContain(".hero > div");
+    expect(css).not.toMatch(/&(quot|gt|lt|amp|#39);/);
+  });
+
   it("web: skipped Jobs shown on /health", async () => {
     await db().prepare(
       `INSERT INTO reporters (cluster, last_report_at, last_counts, last_skipped) VALUES ('attopartners', ?1, '{"cronjobs":1,"jobs":0,"skipped":1}', ?2)`,
