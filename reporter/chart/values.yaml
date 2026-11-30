@@ -11,7 +11,8 @@ stagingRule:
 secretName: cronmonitor-reporter
 secretKey: CRONMONITOR_SECRET
 intervalSeconds: 60
-image: node:22-alpine
+# Pinned by digest (multi-arch index), as eks-cluster pins its images.
+image: node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 runAsUser: 1000
 resources:
   requests: { cpu: 50m, memory: 64Mi }
