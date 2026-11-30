@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { resetJwksCache } from "../src/web/access";
 import { applySync } from "../src/store/source";
+import { stripCells } from "../src/web/pages";
+import type { Attempt, Incident } from "../src/domain/types";
 import { clock, count, db, getCheck, reset } from "./db";
 import { KEY, job, payload } from "./world";
 
@@ -126,6 +128,51 @@ describe("dashboard", () => {
     expect(list).not.toContain(`class="s-late"`);
     const page = await (await call(`/checks/${encodeURIComponent(K)}`, { token })).text();
     expect(page).toContain("sidekiq-cron 1.13.0");
+  });
+
+  it("web: overview run strip shows the last 24 attempts, oldest first, then missed runs", async () => {
+    const ins = db().prepare(
+      `INSERT INTO attempts (check_key, attempt_id, occurrence, started_at, finished_at, outcome, final, error)
+       VALUES (?1, ?2, ?3, ?3, ?3, ?4, ?5, NULL)`,
+    );
+    // 30 runs: the six oldest are failures and must fall outside the strip.
+    await db().batch(Array.from({ length: 30 }, (_, n) => {
+      const at = new Date(Date.UTC(2026, 10, 1, n)).toISOString();
+      return n < 6 ? ins.bind(K, `a${n}`, at, "failure", 1) : ins.bind(K, `a${n}`, at, "success", null);
+    }));
+    await db().prepare(
+      `INSERT INTO incidents (id, check_key, cluster, namespace, scope, kind, subject, incident_key, opened_at, detail)
+       VALUES ('i1', ?1, 'attopartners', 'example-app', ?1, 'late', 's', ?2, '2026-12-01T00:00:00.000Z', '{"missed":2}')`,
+    ).bind(K, `${K}|late|s`).run();
+    const html = await (await call("/", { token: await jwt() })).text();
+    expect(html).toContain('aria-label="Last 24 runs: 22 success, 2 missed"');
+    expect(html).not.toContain('title="failure');
+    // The two missed runs push the strip on: it starts at 08:00.
+    expect(html.indexOf("success · 2026-11-01 08:00 UTC")).toBeGreaterThan(-1);
+    expect(html).not.toContain("2026-11-01 07:00 UTC");
+  });
+
+  it("web: a late run that served a missed occurrence is not also shown as missed", () => {
+    const run = (occurrence: string, outcome: Attempt["outcome"] = "success") =>
+      ({ checkKey: K, attemptId: occurrence, jid: null, occurrence, startedAt: occurrence, finishedAt: occurrence, outcome, final: outcome === "failure" ? false : null, error: null }) as Attempt;
+    const late = { kind: "late", subject: "2026-11-01T01:00:00.000Z", detail: { missed: 3, lastMissed: "2026-11-01T03:00:00.000Z" } } as unknown as Incident;
+    // The first missed occurrence ran late (twice, a retry); two are still outstanding.
+    const cells = stripCells([run("2026-11-01T00:00:00.000Z"), run("2026-11-01T01:00:00.000Z", "failure"), run("2026-11-01T01:00:00.000Z")], [late], 6);
+    expect(cells.map((c) => c.kind)).toEqual(["none", "success", "failure", "success", "missed", "missed"]);
+  });
+
+  it("web: retries of one occurrence keep their order in the strip", async () => {
+    const at = "2026-11-01T10:00:00.000Z";
+    await db().batch([
+      db().prepare(`INSERT INTO attempts (check_key, attempt_id, occurrence, started_at, finished_at, outcome, final) VALUES (?1, 'z-first', ?2, ?2, ?2, 'failure', 0)`).bind(K, at),
+      db().prepare(`INSERT INTO attempts (check_key, attempt_id, occurrence, started_at, finished_at, outcome, final) VALUES (?1, 'a-retry', ?2, '2026-11-01T10:05:00.000Z', '2026-11-01T10:05:00.000Z', 'success', NULL)`).bind(K, at),
+    ]);
+    const token = await jwt();
+    for (const path of ["/", `/checks/${encodeURIComponent(K)}`]) {
+      const html = await (await call(path, { token })).text();
+      expect(html.indexOf('title="failure (will retry)')).toBeLessThan(html.indexOf('title="success · 2026-11-01 10:00'));
+      expect(html.indexOf('title="failure (will retry)')).toBeGreaterThan(-1);
+    }
   });
 
   it("web: skipped Jobs shown on /health", async () => {
