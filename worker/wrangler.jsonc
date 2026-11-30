@@ -1,5 +1,8 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
+	// Deployed by Cloudflare Workers Builds on every push to main (root worker/):
+	// `npm ci && npm test && npm run typecheck`, then
+	// `npx wrangler d1 migrations apply cronmonitor --remote && npx wrangler deploy`.
 	"name": "cronmonitor",
 	"account_id": "6a09e6e6a752aaf4f03587bc3685b021",
 	"main": "src/index.tsx",
