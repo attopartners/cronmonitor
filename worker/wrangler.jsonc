@@ -19,9 +19,9 @@
 		}
 	],
 	"vars": {
-		// Filled in at Phase 5.3. Access fails closed while they are empty.
-		"ACCESS_TEAM_DOMAIN": "",
-		"ACCESS_AUD": "",
+		// Access fails closed if either is empty. AUD: the "cronmonitor" app on cron.atto.dev.
+		"ACCESS_TEAM_DOMAIN": "https://atto.cloudflareaccess.com",
+		"ACCESS_AUD": "906a829ed60d58653837f6af20bb6adb2240cdbb3938625c0193451b635ed923",
 		"ALLOWED_EMAIL_DOMAIN": "attopartners.com",
 		"BASE_URL": "https://cron.atto.dev"
 	}
