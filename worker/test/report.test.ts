@@ -1,6 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import { type Report, applyReport } from "../src/api/report";
+import { Incomplete, type Report, applyReport, parseReport } from "../src/api/report";
 import { decideReporterTick } from "../src/domain/tick";
 import { commit } from "../src/store/commit";
 import { loadReporter, loadTickChecks, loadTickSnapshots } from "../src/store/load";
@@ -166,6 +166,44 @@ describe("report", () => {
     await applyReport(db(), report([cronjob()]), clock(T("12:05")));
     expect(await count("checks", "namespace = 'shop' AND missing_since IS NOT NULL")).toBe(1);
     expect((await getCheck(R)).missingSince).toBeNull();
+  });
+
+  it("report: a malformed Job is skipped and shown, not fatal (Unix-seconds suffix read as minutes)", async () => {
+    // What the 0.1.0 reporter sent for rds-backup-archive-verify-1788252767, a Job made by hand
+    // from its CronJob: the suffix is Unix seconds, read as minutes → the year 5370.
+    const now = new Date().toISOString();
+    const wire = {
+      cluster: "attopartners", complete: true, counts: { cronjobs: 2, jobs: 2 },
+      cronjobs: [
+        { namespace: "rds-backup", name: "rds-backup-nightly", schedule: "0 3 * * *", time_zone: "UTC", suspend: false, warnings: [] },
+        { namespace: "rds-backup", name: "rds-backup-archive-verify", schedule: "0 5 31 2 *", time_zone: "UTC", suspend: false, warnings: [] },
+      ],
+      jobs: [
+        { namespace: "rds-backup", cronjob: "rds-backup-archive-verify", uid: "uid-hand", name: "rds-backup-archive-verify-1788252767",
+          scheduled_at: new Date(1788252767 * 60_000).toISOString(), start_time: "2026-09-01T08:52:52Z", completion_time: null, status: "running", reason: null },
+        { namespace: "rds-backup", cronjob: "rds-backup-nightly", uid: "uid-good", name: "rds-backup-nightly-1",
+          scheduled_at: null, start_time: now, completion_time: null, status: "running", reason: null },
+      ],
+    };
+    const res = await SELF.fetch("https://cron.atto.dev/api/v1/report", { method: "POST", headers: { authorization: "Bearer test-secret" }, body: JSON.stringify(wire) });
+    expect(res.status).toBe(200);
+    // The rest of the report applied: both checks exist.
+    expect(await count("checks", "source = 'k8s'")).toBe(2);
+    const rep = (await loadReporter(db(), "attopartners")).reporter!;
+    expect(rep.lastCounts).toEqual({ cronjobs: 2, jobs: 1, skipped: 1 });
+    expect(rep.lastSkipped).toEqual([
+      { namespace: "rds-backup", name: "rds-backup-archive-verify-1788252767", path: "$.jobs[0].scheduled_at", error: "$.jobs[0].scheduled_at: too far in the future" },
+    ]);
+    // A later clean report clears the warning.
+    const clean = { ...wire, counts: { cronjobs: 2, jobs: 1 }, jobs: [wire.jobs[1]] };
+    await SELF.fetch("https://cron.atto.dev/api/v1/report", { method: "POST", headers: { authorization: "Bearer test-secret" }, body: JSON.stringify(clean) });
+    expect((await loadReporter(db(), "attopartners")).reporter!.lastSkipped ?? null).toBeNull();
+  });
+
+  it("report: a skipped Job still counts toward the snapshot's counts", () => {
+    const base = { cluster: "attopartners", complete: true, cronjobs: [], jobs: [{ namespace: "x", status: "bogus" }] };
+    expect(parseReport({ ...base, counts: { cronjobs: 0, jobs: 1 } }).skipped).toHaveLength(1);
+    expect(() => parseReport({ ...base, counts: { cronjobs: 0, jobs: 0 } })).toThrow(Incomplete);
   });
 
   it("gate2#2: report without complete:true rejected, health not advanced", async () => {

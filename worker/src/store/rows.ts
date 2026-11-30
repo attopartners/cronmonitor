@@ -38,6 +38,7 @@ export const SOURCE_COLUMNS: ColumnMap<SourceRow> = [
 export const REPORTER_COLUMNS: ColumnMap<Reporter> = [
   ["cluster", "cluster"], ["version", "version"], ["lastReportAt", "last_report_at"],
   ["staleSince", "stale_since"], ["lastCounts", "last_counts", "json"],
+  ["lastSkipped", "last_skipped", "json"],
 ];
 
 export function fromRow<T>(cols: ColumnMap<T>, row: Record<string, unknown>): T {

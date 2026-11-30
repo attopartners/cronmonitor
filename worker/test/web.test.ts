@@ -128,6 +128,16 @@ describe("dashboard", () => {
     expect(page).toContain("sidekiq-cron 1.13.0");
   });
 
+  it("web: skipped Jobs shown on /health", async () => {
+    await db().prepare(
+      `INSERT INTO reporters (cluster, last_report_at, last_counts, last_skipped) VALUES ('attopartners', ?1, '{"cronjobs":1,"jobs":0,"skipped":1}', ?2)`,
+    ).bind(new Date().toISOString(), JSON.stringify([{ namespace: "rds-backup", name: "rds-backup-archive-verify-1788252767", path: "$.jobs[0].scheduled_at", error: "$.jobs[0].scheduled_at: too far in the future" }])).run();
+    const html = await (await call("/health", { token: await jwt() })).text();
+    expect(html).toContain("Skipped Jobs");
+    expect(html).toContain("rds-backup/rds-backup-archive-verify-1788252767");
+    expect(html).toContain("too far in the future");
+  });
+
   it("web: identity cross-check shown", async () => {
     const t = new Date().toISOString();
     await applySync(db(), payload([job("send_digest")], { hostname: "example-app-sidekiq-7d9f6c8b5-x2x9q" }), clock(t));

@@ -115,6 +115,16 @@ export interface Reporter {
   lastReportAt: Iso | null;
   staleSince: Iso | null;
   lastCounts: Record<string, number> | null;
+  /** Jobs the latest report skipped as malformed (shown on /health). */
+  lastSkipped?: SkippedJob[] | null;
+}
+
+/** A Job a report carried that failed validation: skipped, not fatal to the report. */
+export interface SkippedJob {
+  namespace: string | null;
+  name: string | null;
+  path: string;
+  error: string;
 }
 
 export const incidentKey = (scope: string, kind: IncidentKind, subject: string): string =>

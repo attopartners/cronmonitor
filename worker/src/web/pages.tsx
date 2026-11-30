@@ -1,7 +1,7 @@
 /** @jsxImportSource hono/jsx */
 import type { Child, FC } from "hono/jsx";
 import type { Thresholds } from "../domain/thresholds";
-import type { Attempt, Check, Incident } from "../domain/types";
+import type { Attempt, Check, Incident, Reporter } from "../domain/types";
 import { type CheckState, type IdentityWarning, stateOf } from "./data";
 
 const CSS = `
@@ -214,7 +214,7 @@ export const HealthPage: FC<{
   now: string;
   lastTickAt: string | null;
   watchdog: { at: string; status: string } | null;
-  reporters: { cluster: string; lastReportAt: string | null; staleSince: string | null; lastCounts: Record<string, number> | null }[];
+  reporters: Reporter[];
   dead: { id: string; kind: string; scope: string; incident_kind: string; dead_at: string; last_error: string | null }[];
   identity: IdentityWarning[];
   historyWarnings: { key: string; warnings: string[] }[];
@@ -241,6 +241,24 @@ export const HealthPage: FC<{
         </tr>
       ))}
     </table>
+    {h.reporters.some((r) => r.lastSkipped?.length) ? (
+      <>
+        <h2>Skipped Jobs</h2>
+        <p class="muted">Jobs the latest report carried that failed validation. They are left out; the rest of the report applied.</p>
+        <table>
+          <tr><th>Cluster</th><th>Job</th><th>Problem</th></tr>
+          {h.reporters.flatMap((r) =>
+            (r.lastSkipped ?? []).map((s) => (
+              <tr>
+                <td>{r.cluster}</td>
+                <td class="s-paused">{s.namespace ?? "?"}/{s.name ?? "?"}</td>
+                <td><code>{s.path}</code>: {s.error}</td>
+              </tr>
+            )),
+          )}
+        </table>
+      </>
+    ) : null}
 
     <h2>Identity cross-check</h2>
     {h.identity.length === 0 ? (

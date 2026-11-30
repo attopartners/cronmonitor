@@ -157,7 +157,7 @@ export async function commit(
   for (const r of d.reporters)
     stmts.push(
       db.prepare(
-        upsertSql("reporters", REPORTER_COLS, ["cluster"], ["last_report_at", "stale_since", "last_counts"], ", version = reporters.version + 1"),
+        upsertSql("reporters", REPORTER_COLS, ["cluster"], ["last_report_at", "stale_since", "last_counts", "last_skipped"], ", version = reporters.version + 1"),
       ).bind(...toValues(REPORTER_COLUMNS, r)),
     );
 

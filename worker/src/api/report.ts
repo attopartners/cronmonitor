@@ -24,7 +24,7 @@ import { classify, intervalSeconds, isValidCron, isValidTimeZone, nextOccurrence
 import { type SyncJob, type SyncPayload, decideSync } from "../domain/sync";
 import { decideReporterBack } from "../domain/tick";
 import { type Iso, addSeconds } from "../domain/time";
-import { type Check, type Decision, checkKey, emptyDecision, mergeDecisions } from "../domain/types";
+import { type Check, type Decision, type SkippedJob, checkKey, emptyDecision, mergeDecisions } from "../domain/types";
 import { RaceExhausted, transact } from "../store/commit";
 import { applyCheckEvents } from "../store/fold";
 import { loadReporter, loadSourceSnapshot } from "../store/load";
@@ -59,6 +59,8 @@ export interface Report {
   cluster: string;
   cronjobs: ReportCronJob[];
   jobs: ReportJob[];
+  /** Jobs that failed validation and were left out (not fatal: one bad Job mustn't blind the cluster). */
+  skipped?: SkippedJob[];
 }
 
 /** Jobs older than this are not replayed: attempts are pruned after 30 days. */
@@ -96,22 +98,35 @@ export function parseReport(v: unknown): Report {
       warnings,
     };
   });
-  const jobs = arr(o, "jobs", "$", 50_000).map((x, i): ReportJob => {
+  // A Job that fails validation is skipped and recorded, not fatal: refusing the
+  // report would leave every check on the cluster unwatched for one odd Job
+  // (a hand-made Job's Unix-seconds name suffix read as minutes did exactly that).
+  const rawJobs = arr(o, "jobs", "$", 50_000);
+  const jobs: ReportJob[] = [];
+  const skipped: SkippedJob[] = [];
+  rawJobs.forEach((x, i) => {
     const p = `$.jobs[${i}]`;
-    const j = obj(x, p);
-    const status = reqStr(j, "status", p) as ReportJob["status"];
-    if (!STATUSES.includes(status)) throw new Invalid(`${p}.status`, `expected one of ${STATUSES.join(", ")}`);
-    return {
-      namespace: name(j, "namespace", p),
-      cronjob: name(j, "cronjob", p),
-      uid: reqStr(j, "uid", p, 64),
-      name: reqStr(j, "name", p, 253),
-      scheduledAt: time(j, "scheduled_at", p, true),
-      startTime: time(j, "start_time", p, true),
-      completionTime: time(j, "completion_time", p, true),
-      status,
-      reason: str(j, "reason", p, { optional: true, max: 300 }),
-    };
+    try {
+      const j = obj(x, p);
+      const status = reqStr(j, "status", p) as ReportJob["status"];
+      if (!STATUSES.includes(status)) throw new Invalid(`${p}.status`, `expected one of ${STATUSES.join(", ")}`);
+      jobs.push({
+        namespace: name(j, "namespace", p),
+        cronjob: name(j, "cronjob", p),
+        uid: reqStr(j, "uid", p, 64),
+        name: reqStr(j, "name", p, 253),
+        scheduledAt: time(j, "scheduled_at", p, true),
+        startTime: time(j, "start_time", p, true),
+        completionTime: time(j, "completion_time", p, true),
+        status,
+        reason: str(j, "reason", p, { optional: true, max: 300 }),
+      });
+    } catch (err) {
+      if (!(err instanceof Invalid)) throw err;
+      const j = (typeof x === "object" && x !== null ? x : {}) as Record<string, unknown>;
+      const label = (v: unknown) => (typeof v === "string" ? v.slice(0, 253) : null);
+      if (skipped.length < 50) skipped.push({ namespace: label(j.namespace), name: label(j.name), path: err.path, error: err.message.slice(0, 300) });
+    }
   });
   const seen = new Set<string>();
   cronjobs.forEach((cj, i) => {
@@ -119,9 +134,10 @@ export function parseReport(v: unknown): Report {
     if (seen.has(k)) throw new Invalid(`$.cronjobs[${i}]`, "duplicate CronJob");
     seen.add(k);
   });
-  if (counts.cronjobs !== cronjobs.length || counts.jobs !== jobs.length)
-    throw new Incomplete(`counts don't match: ${JSON.stringify(counts)} vs ${cronjobs.length} cronjobs, ${jobs.length} jobs`);
-  return { cluster, cronjobs, jobs };
+  // Counts are checked against what was sent, skipped Jobs included: the snapshot is complete.
+  if (counts.cronjobs !== cronjobs.length || counts.jobs !== rawJobs.length)
+    throw new Incomplete(`counts don't match: ${JSON.stringify(counts)} vs ${cronjobs.length} cronjobs, ${rawJobs.length} jobs`);
+  return { cluster, cronjobs, jobs, skipped };
 }
 
 /** A CronJob as a sync job; the worker parses k8s schedules itself (spec §7.3). */
@@ -263,7 +279,10 @@ export async function applyReport(db: D1Database, r: Report, now: () => string):
     const { reporter: rep, quiet, readSet } = await loadReporter(db, r.cluster);
     const t = now();
     const base = rep ?? { cluster: r.cluster, version: 0, lastReportAt: null, staleSince: null, lastCounts: null };
-    const fresh = { ...base, lastReportAt: t, lastCounts: { cronjobs: r.cronjobs.length, jobs: r.jobs.length } };
+    const skipped = r.skipped ?? [];
+    const lastCounts: Record<string, number> = { cronjobs: r.cronjobs.length, jobs: r.jobs.length };
+    if (skipped.length) lastCounts.skipped = skipped.length;
+    const fresh = { ...base, lastReportAt: t, lastCounts, lastSkipped: skipped.length ? skipped : null };
     const back = decideReporterBack(fresh, quiet, t);
     const d = mergeDecisions({ ...emptyDecision(), reporters: [fresh] }, back);
     return { readSet, decision: d, now: t };
@@ -281,6 +300,8 @@ export async function handleReport(c: Context<{ Bindings: Env }>) {
     if (err instanceof Invalid) return c.json({ error: err.message, path: err.path }, 400);
     throw err;
   }
+  if (r.skipped?.length)
+    console.warn(JSON.stringify({ event: "report_jobs_skipped", cluster: r.cluster, count: r.skipped.length, jobs: r.skipped.slice(0, 10) }));
   try {
     await applyReport(c.env.DB, r, () => new Date().toISOString());
   } catch (err) {
