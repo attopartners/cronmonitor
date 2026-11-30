@@ -19,22 +19,39 @@ export function stateOf(c: Check, open: Incident[], now: string): CheckState {
   return "ok";
 }
 
+/** How many recent attempts the overview's run strip shows per check. */
+export const STRIP_RUNS = 24;
+
+/** The newest attempts per check, the strip's window. Retries share an occurrence, so order within it too. */
+const STRIP_SQL = (where: string) =>
+  `SELECT a.* FROM checks c JOIN attempts a ON a.rowid IN (
+     SELECT rowid FROM attempts WHERE check_key = c.key
+     ORDER BY occurrence DESC, started_at DESC, attempt_id DESC LIMIT ?1)
+   ${where} ORDER BY a.check_key, a.occurrence, a.started_at, a.attempt_id`;
+
 export async function overview(db: D1Database) {
-  const [checks, open] = await db.batch([
+  const [checks, open, recent] = await db.batch([
     db.prepare("SELECT * FROM checks ORDER BY cluster, namespace, source, job_key"),
     db.prepare("SELECT * FROM incidents WHERE closed_at IS NULL ORDER BY opened_at DESC"),
+    // Driven from checks so each lookup is a short walk of attempts_by_occurrence,
+    // never a scan of the 30 days of attempts kept.
+    db.prepare(STRIP_SQL("")).bind(STRIP_RUNS),
   ]);
+  const runs: Record<string, Attempt[]> = {};
+  for (const a of (recent!.results as Record<string, unknown>[]).map(toAttempt)) (runs[a.checkKey] ??= []).push(a);
   return {
     checks: (checks!.results as Record<string, unknown>[]).map(toCheck),
     open: (open!.results as Record<string, unknown>[]).map(toIncident),
+    runs,
   };
 }
 
 export async function checkPage(db: D1Database, key: string) {
-  const [c, attempts, incidents] = await db.batch([
+  const [c, attempts, incidents, strip] = await db.batch([
     db.prepare("SELECT * FROM checks WHERE key = ?1").bind(key),
     db.prepare("SELECT * FROM attempts WHERE check_key = ?1 ORDER BY started_at DESC LIMIT 50").bind(key),
     db.prepare("SELECT * FROM incidents WHERE check_key = ?1 ORDER BY closed_at IS NOT NULL, opened_at DESC LIMIT 50").bind(key),
+    db.prepare(STRIP_SQL("WHERE c.key = ?2")).bind(STRIP_RUNS, key),
   ]);
   const row = c!.results[0] as Record<string, unknown> | undefined;
   if (!row) return null;
@@ -44,6 +61,7 @@ export async function checkPage(db: D1Database, key: string) {
     thresholds: thresholds(check),
     attempts: (attempts!.results as Record<string, unknown>[]).map(toAttempt) as Attempt[],
     incidents: (incidents!.results as Record<string, unknown>[]).map(toIncident),
+    runs: (strip!.results as Record<string, unknown>[]).map(toAttempt) as Attempt[],
   };
 }
 
