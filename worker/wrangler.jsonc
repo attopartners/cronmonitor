@@ -10,13 +10,11 @@
 	"workers_dev": false,
 	"triggers": { "crons": ["* * * * *"] },
 	"d1_databases": [
-		// Created at Phase 5.3 with `wrangler d1 create cronmonitor --location=weur`.
-		// The ID below is a placeholder until then: nothing in this repo creates
-		// Cloudflare resources.
+		// Created with `wrangler d1 create cronmonitor --location=weur`.
 		{
 			"binding": "DB",
 			"database_name": "cronmonitor",
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_id": "b3ef4a73-ba1b-470c-baf6-3a98f572063c",
 			"migrations_dir": "migrations"
 		}
 	],
