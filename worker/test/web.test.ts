@@ -148,7 +148,7 @@ describe("dashboard", () => {
     expect(html).toContain('aria-label="Last 24 runs: 22 success, 2 missed"');
     expect(html).not.toContain('title="failure');
     // The two missed runs push the strip on: it starts at 08:00.
-    expect(html.indexOf("success · 2026-11-01 08:00 UTC")).toBeGreaterThan(-1);
+    expect(html.indexOf("success, 2026-11-01 08:00 UTC")).toBeGreaterThan(-1);
     expect(html).not.toContain("2026-11-01 07:00 UTC");
   });
 
@@ -170,7 +170,7 @@ describe("dashboard", () => {
     const token = await jwt();
     for (const path of ["/", `/checks/${encodeURIComponent(K)}`]) {
       const html = await (await call(path, { token })).text();
-      expect(html.indexOf('title="failure (will retry)')).toBeLessThan(html.indexOf('title="success · 2026-11-01 10:00'));
+      expect(html.indexOf('title="failure (will retry)')).toBeLessThan(html.indexOf('title="success, 2026-11-01 10:00'));
       expect(html.indexOf('title="failure (will retry)')).toBeGreaterThan(-1);
     }
   });
