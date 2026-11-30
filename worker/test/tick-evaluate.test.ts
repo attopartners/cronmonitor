@@ -95,5 +95,7 @@ describe("tick evaluate", () => {
     expect(loud.committed).toBe(500);
     console.log(`tick bench: quiet ${quietMs.toFixed(0)} ms, all-late ${loudMs.toFixed(0)} ms`);
     expect(loudMs).toBeLessThan(10_000);
-  });
+    // Seeding 7,500 attempts plus the 10 s budget above can't fit vitest's 5 s
+    // default on a slow builder (Workers Builds took 5.3 s).
+  }, 30_000);
 });
