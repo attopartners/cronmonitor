@@ -89,7 +89,8 @@ describe("outbox", () => {
     expect(deadAt! >= T("08:01", "2026-12-02") && deadAt! < T("08:20", "2026-12-02")).toBe(true);
     expect(await count("alerts", "dead_at IS NOT NULL")).toBe(1);
     expect((await flush(T("09:00", "2026-12-02"), slack().fetchFn)).sent).toBe(0);
-  });
+    // Minute-by-minute flushes over a day: slow on CI runners, so a longer limit.
+  }, 30_000);
 
   it("gate2#3: success ping lands while Slack POST in flight → exactly one recovery after 200", async () => {
     await applySync(db(), payload([job("send_digest")]), clock(T("06:00")));
