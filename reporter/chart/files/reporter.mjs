@@ -80,15 +80,23 @@ export function included(cj, stagingRule) {
 
 const isoOrNull = (v) => (v ? new Date(v).toISOString() : null);
 
-/** The occurrence a Job serves: the scheduled-timestamp annotation (k8s 1.28+), else the name suffix in Unix minutes. */
-export function occurrenceOf(job, cronjobName) {
+/**
+ * The occurrence a Job serves: the scheduled-timestamp annotation (k8s 1.28+), else the name suffix in Unix
+ * minutes. A suffix that would put the occurrence after the Job was created isn't the controller's: a Job made
+ * by hand (`kubectl create job --from=cronjob/…`) often carries Unix seconds. Its occurrence is unknown (null).
+ */
+export function occurrenceOf(job, cronjobName, now = Date.now()) {
   const ann = job.metadata?.annotations?.[SCHEDULED_ANNOTATION];
   if (ann && !Number.isNaN(Date.parse(ann))) return new Date(ann).toISOString();
   const name = job.metadata?.name ?? "";
   const prefix = `${cronjobName}-`;
   if (name.startsWith(prefix)) {
     const suffix = name.slice(prefix.length);
-    if (/^\d{6,10}$/.test(suffix)) return new Date(Number(suffix) * 60_000).toISOString();
+    if (/^\d{6,10}$/.test(suffix)) {
+      const at = Number(suffix) * 60_000;
+      const created = Date.parse(job.metadata?.creationTimestamp ?? "");
+      if (at <= (Number.isNaN(created) ? now : created) + 60_000) return new Date(at).toISOString();
+    }
   }
   return null;
 }

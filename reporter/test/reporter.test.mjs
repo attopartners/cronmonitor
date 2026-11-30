@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { buildReport, config, pollOnce } from "../reporter.mjs";
+import { buildReport, config, occurrenceOf, pollOnce } from "../reporter.mjs";
 
 const fixture = (n) => JSON.parse(readFileSync(new URL(`./fixtures/${n}.json`, import.meta.url))).items;
 const RULE = { skipTolerations: [{ key: "attopartners.net/environment", value: "staging" }] };
@@ -42,6 +42,14 @@ describe("fixture → payload", () => {
     assert.equal(j.scheduled_at, "2026-11-30T03:00:00.000Z");
     assert.equal(j.status, "failure");
     assert.equal(j.reason, "BackoffLimitExceeded");
+  });
+
+  it("a hand-made Job whose suffix is Unix seconds has no occurrence (not one in the year 5370)", () => {
+    const job = { metadata: { name: "verify-1788252767", creationTimestamp: "2026-09-01T08:52:47Z" } };
+    assert.equal(occurrenceOf(job, "verify"), null);
+    // The controller's own suffix (minutes) is at or before creation, so it stands.
+    const ctl = { metadata: { name: "verify-29933460", creationTimestamp: "2026-11-30T03:00:01Z" } };
+    assert.equal(occurrenceOf(ctl, "verify"), "2026-11-30T03:00:00.000Z");
   });
 
   it("a Job with neither condition is running; Jobs not owned by a CronJob are left out", () => {
