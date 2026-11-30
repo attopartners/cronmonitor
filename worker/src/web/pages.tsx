@@ -16,7 +16,7 @@ const CSS = `
 @media (prefers-color-scheme: light) { :root {
   --bg:#f7f8fa; --raised:#fff; --fg:#16181d; --muted:#5b6270; --line:#dcdfe5; --line2:#eaecf0;
   --accent:#1f6fc4; --bad:#b35400; --warn:#8a5a00; --ok:#1f6fc4;
-  --run-ok:#5b9ad8; --run-bad:#e8862a; --run-live:#b5d9ff; --run-none:#dcdfe5; } }
+  --run-ok:#3d7fc2; --run-bad:#c4620a; --run-live:#b5d9ff; --run-none:#dcdfe5; } }
 * { box-sizing: border-box; }
 body { font: 14px/1.45 Geist, system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: var(--fg); background: var(--bg); }
 a { color: var(--fg); text-decoration: none; } a:hover { color: var(--accent); }
@@ -24,14 +24,14 @@ code, .mono { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consola
 .muted { color: var(--muted); }
 header.top { display:flex; flex-wrap:wrap; align-items:center; gap:24px; padding:16px 40px; border-bottom:1px solid var(--line); }
 header.top .brand { font-weight:700; font-size:16px; letter-spacing:-.02em; } header.top .brand span { color: var(--accent); }
-header.top nav { display:flex; gap:20px; } header.top nav a { color: var(--muted); padding-bottom:4px; border-bottom:2px solid transparent; }
+header.top nav { display:flex; gap:20px; } header.top nav a { color: var(--muted); padding:8px 0 4px; border-bottom:2px solid transparent; }
 header.top nav a.on { color: var(--fg); border-bottom-color: var(--accent); }
 header.top .clock { margin-left:auto; }
 main { max-width: 1360px; margin: 0 auto; padding: 32px 40px 64px; }
 h1 { font-size: 1.5rem; letter-spacing:-.02em; font-weight:600; margin: .25rem 0 1rem; }
 h2 { font-size: 1.1rem; letter-spacing:-.01em; font-weight:600; margin: 2rem 0 .5rem; }
 table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
-th, td { text-align: left; padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--line2); vertical-align: top; }
+th, td { text-align: left; padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--line2); vertical-align: baseline; }
 th { color: var(--muted); font-weight: 500; font-size: 12px; border-bottom-color: var(--line); }
 .s-late,.s-stuck,.s-failing,.s-unknown { color: var(--bad); font-weight: 600; }
 .s-paused,.s-missing,.s-unregistered,.s-unsupported { color: var(--warn); font-weight: 600; }
@@ -40,26 +40,41 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; border-bottom-color
 form.inline { display: inline; margin-right: .4rem; }
 button { font: inherit; font-size: 13px; color: var(--fg); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: .35rem .75rem; cursor: pointer; }
 button:hover { border-color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+button { min-height: 36px; }
+td { overflow-wrap: anywhere; }
+.row .meta { display:flex; flex-wrap:wrap; column-gap:12px; }
 input[type=number] { width: 7rem; font: inherit; color: var(--fg); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .5rem; }
 .err { white-space: pre-wrap; max-width: 40rem; }
 .scroll { overflow-x: auto; }
 .hero { display:flex; flex-wrap:wrap; gap:32px; align-items:end; margin-bottom: 8px; }
 .hero > div:first-child { flex: 1 1 480px; }
 .eyebrow { color: var(--bad); letter-spacing: .04em; } .eyebrow.calm { color: var(--accent); }
-.hero h1 { font-size: 2.25rem; line-height:1.15; margin: .4rem 0 0; }
+.hero h1 { font-size: 2.25rem; line-height:1.15; margin: .4rem 0 0; text-wrap: balance; }
 .legend { display:flex; flex-wrap:wrap; gap:20px; font-size:12px; color: var(--muted); }
 .legend span { display:inline-flex; align-items:center; gap:8px; }
 .group { margin-top: 36px; }
-.group-head { display:flex; align-items:baseline; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+.group-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; padding-bottom:10px; border-bottom:1px solid var(--line); }
 .group-head h2 { margin: 0; } .group-head .mono:last-child { margin-left:auto; }
-.row { display:grid; grid-template-columns: minmax(200px,2fr) minmax(240px,3fr) minmax(150px,1fr); gap:24px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line2); }
+.row { display:grid; grid-template-columns: minmax(200px,2fr) minmax(240px,3fr) minmax(220px,1fr); gap:24px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line2); }
 .row .job { display:flex; flex-direction:column; gap:3px; min-width:0; } .row .job a { font-weight:600; font-size:15px; overflow-wrap:anywhere; }
 .row .end { display:flex; flex-direction:column; gap:3px; align-items:flex-end; text-align:right; }
+.nowrap { white-space: nowrap; }
+@media (max-width: 760px) {
+  table.incidents, table.incidents tbody, table.incidents tr, table.incidents td { display: block; }
+  table.incidents th { display: none; }
+  table.incidents tr { padding: 12px 0; border-bottom: 1px solid var(--line2); }
+  table.incidents td { border: 0; padding: 2px 0; }
+  table.incidents td[data-label]::before { content: attr(data-label) " "; color: var(--muted); font-family: system-ui, sans-serif; }
+  table.incidents td:last-child { padding-top: 8px; }
+}
 @media (max-width: 760px) { .row { grid-template-columns: 1fr; gap: 8px; } .row .end { align-items:flex-start; text-align:left; } header.top, main { padding-left:16px; padding-right:16px; } }
 .strip { display:flex; gap:3px; align-items:center; }
+.check-strip { margin: 0 0 20px; max-width: 620px; }
+table.facts th { width: 180px; font-size: 13px; border-bottom-color: var(--line2); }
 .run { flex:1; max-width:22px; height:24px; border-radius:3px; }
 .legend .run { flex:none; width:12px; height:18px; }
-.run-success { background: var(--run-ok); } .run-failure { background: var(--run-bad); } .run-running { background: var(--run-live); }
+.run-success { background: var(--run-ok); } .run-failure { background: var(--run-bad); } .run-running { background: var(--run-live); box-shadow: inset 0 0 0 1.5px var(--run-ok); }
 .run-abandoned, .run-unknown { border: 1.5px solid var(--muted); }
 .run-missed { border: 1.5px dashed var(--run-bad); } .run-none { border: 1px solid var(--run-none); }
 `;
@@ -69,7 +84,7 @@ export const Layout: FC<{ title: string; now: string; active?: "overview" | "hea
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>{title} · cronmonitor</title>
+      <title>{title}: cronmonitor</title>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
@@ -124,7 +139,7 @@ export function stripCells(attempts: Attempt[], open: Incident[], size = STRIP_R
   }
   const ran: Cell[] = attempts.map((a) => ({
     kind: a.outcome,
-    label: `${a.outcome === "failure" && a.final === false ? "failure (will retry)" : a.outcome} · ${t(a.occurrence ?? a.startedAt)}`,
+    label: `${a.outcome === "failure" && a.final === false ? "failure (will retry)" : a.outcome}, ${t(a.occurrence ?? a.startedAt)}`,
   }));
   const cells = [...ran, ...Array.from({ length: missed }, (): Cell => ({ kind: "missed", label: "missed" }))].slice(-size);
   return [...Array.from({ length: size - cells.length }, (): Cell => ({ kind: "none", label: "no run recorded" })), ...cells];
@@ -148,7 +163,7 @@ const Legend: FC = () => (
 );
 
 const nextLine = (c: Check, s: CheckState): string => {
-  if (s === "missing") return `gone from schedule ${t(c.missingSince)}`;
+  if (s === "missing") return `gone since ${t(c.missingSince)}`;
   if (s === "unregistered") return "pings with no schedule";
   if (s === "unsupported") return "runs not reported";
   if (c.scheduleKind === "interval") return `every ${c.intervalSeconds ?? "?"} s`;
@@ -200,17 +215,17 @@ export const Overview: FC<{ checks: Check[]; open: Incident[]; runs: Record<stri
       </section>
       {open.length ? (
         <div class="scroll">
-          <table>
+          <table class="incidents">
             <tr><th>Where</th><th>What</th><th>Since</th><th>Alert sent</th><th></th></tr>
             {[...sourceLevel, ...open.filter((i) => i.checkKey !== null)].map((i) => (
               <tr>
                 <td>{i.checkKey ? <a href={checkHref(i.checkKey)}>{i.checkKey}</a> : i.scope}</td>
                 <td class="bad">{incidentLine(i)}{i.detail?.grouped ? <span class="muted"> (grouped)</span> : null}</td>
-                <td class="mono">{t(i.openedAt)}</td>
-                <td class="mono">{t(i.alertSentAt)}</td>
+                <td class="mono nowrap" data-label="Since">{t(i.openedAt)}</td>
+                <td class="mono nowrap" data-label="Alert sent">{t(i.alertSentAt)}</td>
                 <td>
                   <form class="inline" method="post" action={`/incidents/${encodeURIComponent(i.id)}/dismiss`}>
-                    <button>Dismiss</button>
+                    <button aria-label={`Dismiss ${incidentLine(i)} on ${i.checkKey ?? i.scope}`}>Dismiss</button>
                   </form>
                 </td>
               </tr>
@@ -227,7 +242,7 @@ export const Overview: FC<{ checks: Check[]; open: Incident[]; runs: Record<stri
             <div class="group-head">
               <h2>{namespace}</h2>
               <span class="mono muted">{cluster}</span>
-              <span class="muted">{[...counts].map(([s, n]) => `${n} ${STATE_LABEL[s] ?? s}`).join(" · ")}</span>
+              <span class="muted">{[...counts].map(([s, n]) => `${n} ${STATE_LABEL[s] ?? s}`).join(", ")}</span>
               <span class="mono muted">last {STRIP_RUNS} runs →</span>
             </div>
             {cs.map((c) => {
@@ -237,13 +252,13 @@ export const Overview: FC<{ checks: Check[]; open: Incident[]; runs: Record<stri
                 <div class="row">
                   <div class="job">
                     <a href={checkHref(c.key)}>{c.jobKey}</a>
-                    <span class="mono muted">{c.source} · {c.scheduleLabel ?? c.schedule ?? "no schedule synced"}</span>
+                    <span class="meta mono muted"><span>{c.source}</span><span>{c.scheduleLabel ?? c.schedule ?? "no schedule synced"}</span></span>
                   </div>
                   <Strip cells={stripCells(runs[c.key] ?? [], mine)} />
                   <div class="end">
                     <State s={s} />
-                    <span class="mono muted">{nextLine(c, s)}</span>
-                    <span class="mono muted">last ok {t(c.lastSuccessAt)}</span>
+                    <span class="mono muted nowrap">{nextLine(c, s)}</span>
+                    <span class="mono muted nowrap">last ok {t(c.lastSuccessAt)}</span>
                   </div>
                 </div>
               );
@@ -280,9 +295,9 @@ export const CheckPage: FC<{ check: Check; thresholds: Thresholds; attempts: Att
         {c.jobKey} <State s={stateOf(c, open, now)} />
       </h1>
       <p class="muted">{c.key}</p>
-      <Strip cells={stripCells(runs, open)} />
+      <div class="check-strip"><Strip cells={stripCells(runs, open)} /></div>
       {warnings.length ? <ul>{warnings.map((w) => <li class="s-paused">{w}</li>)}</ul> : null}
-      <table>
+      <table class="facts">
         <tr><th>Schedule</th><td><code>{c.scheduleLabel ?? c.schedule ?? "—"}</code> ({c.scheduleKind ?? "unregistered"}, {c.timeZone})</td></tr>
         <tr><th>Class</th><td>{c.jobClass ?? "—"}</td></tr>
         <tr><th>Next due</th><td>{t(c.nextDueAt)} <span class="muted">source says {t(c.sourceNextDueAt)}</span></td></tr>
@@ -306,9 +321,9 @@ export const CheckPage: FC<{ check: Check; thresholds: Thresholds; attempts: Att
         <form class="inline" method="post" action={`${base}/retire`}><button>Retire</button></form>
       </p>
       <form method="post" action={`${base}/overrides`}>
-        Override late after <input type="number" min="1" name="grace" value={c.graceOverrideSeconds ?? ""} /> s,
-        stuck after <input type="number" min="1" name="runtime" value={c.runtimeOverrideSeconds ?? ""} /> s{" "}
-        <button>Save</button> <span class="muted">(empty clears)</span>
+        <label for="grace">Override late after</label> <input id="grace" type="number" min="1" name="grace" value={c.graceOverrideSeconds ?? ""} /> s,{" "}
+        <label for="runtime">stuck after</label> <input id="runtime" type="number" min="1" name="runtime" value={c.runtimeOverrideSeconds ?? ""} /> s{" "}
+        <button>Save</button> <span class="muted">(leave empty to clear)</span>
       </form>
 
       <h2>Incidents</h2>
@@ -322,7 +337,7 @@ export const CheckPage: FC<{ check: Check; thresholds: Thresholds; attempts: Att
             <td>{i.closedAt ? `${t(i.closedAt)} (${i.closeReason})` : "open"}</td>
             <td>
               {i.closedAt === null ? (
-                <form class="inline" method="post" action={`/incidents/${encodeURIComponent(i.id)}/dismiss`}><button>Dismiss</button></form>
+                <form class="inline" method="post" action={`/incidents/${encodeURIComponent(i.id)}/dismiss`}><button aria-label={`Dismiss ${incidentLine(i)} on ${i.checkKey ?? i.scope}`}>Dismiss</button></form>
               ) : null}
             </td>
           </tr>
@@ -359,7 +374,7 @@ export const HealthPage: FC<{
   <Layout title="Health" now={h.now} active="health">
     <h1>Health</h1>
     {h.flash ? <p><b>{h.flash}</b></p> : null}
-    <table>
+    <table class="facts">
       <tr><th>Last tick</th><td>{t(h.lastTickAt)}</td></tr>
       <tr><th>Watchdog</th><td>{h.watchdog ? `${h.watchdog.status} at ${t(h.watchdog.at)}` : "never pinged (WATCHDOG_URL unset?)"}</td></tr>
     </table>
